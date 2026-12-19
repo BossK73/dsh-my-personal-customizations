@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Windows PowerShell 5.1 syntax precheck",
+    "description": "Profiles: desktop. Before the pwsh tool runs a command, Windows PowerShell 5.1's own parser checks its syntax; commands using unsupported syntax are denied and the result is shown."
+  }
+}

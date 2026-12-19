@@ -1,0 +1,3 @@
+- insert:
+    - id: windows-powershell-5.1-syntax-precheck
+      name: '@local/dsh-windows-powershell-5.1-syntax-precheck'

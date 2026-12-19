@@ -1,0 +1,12 @@
+# DSH Desktop Windows PowerShell 5.1 runtime settings.
+# Sets the pwsh-sandbox executor path dynamically from SystemRoot (no username)
+# and its per-stream max output to 8000 bytes. Disabling this bundle removes
+# this patch layer and restores the DSH defaults.
+- insert:
+    - id: windows-powershell-5.1-runtime
+      name: '@local/dsh-windows-powershell-5.1-runtime'
+- id: pwsh-sandbox
+  name: '@deepseek-ai/dsh-pwsh-sandbox'
+  config:
+    maxOutputBytes: 8000
+    pwshPath: !!js "(() => { const p = process.getBuiltinModule('node:path'); const f = process.getBuiltinModule('node:fs'); const root = p.parse(process.execPath).root; const rel = p.join('System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'); const candidates = [process.env.SystemRoot, process.env.windir, p.join(root, 'Windows'), 'C:\\Windows', 'C:\\WINNT']; for (const r of candidates) { if (r) { const full = p.join(r, rel); if (f.existsSync(full)) return full; } } return p.join(process.env.SystemRoot || p.join(root, 'Windows'), rel); })()"

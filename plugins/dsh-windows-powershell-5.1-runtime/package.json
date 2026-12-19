@@ -1,0 +1,27 @@
+{
+  "name": "@local/dsh-windows-powershell-5.1-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Profiles: desktop. Sets the pwsh executor to Windows PowerShell 5.1 and its max output to 8000 bytes; disable to restore the DSH defaults.",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "dsh": ">=0.3.0-rc.3"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/en.json",
+    "locale/zh.json",
+    "README.md"
+  ]
+}

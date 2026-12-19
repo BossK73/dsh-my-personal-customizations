@@ -1,0 +1,29 @@
+{
+  "name": "@local/dsh-compaction-recent-turns-guard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Profiles: desktop. Turn-aware compaction guard: keeps up to the last 3 user turns, falling back to 2, then 1, then full compaction.",
+  "exports": {
+    ".": "./index.js",
+    "./lib/*": "./lib/*",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "dsh": ">=0.3.0-rc.3"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "index.js",
+    "lib/turn-policy.mjs",
+    "cordis.patch.yml",
+    "locale/en.json",
+    "locale/zh.json",
+    "README.md"
+  ]
+}

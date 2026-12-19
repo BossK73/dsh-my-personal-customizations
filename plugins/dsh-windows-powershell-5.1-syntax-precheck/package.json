@@ -1,0 +1,37 @@
+{
+  "name": "@local/dsh-windows-powershell-5.1-syntax-precheck",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Windows PowerShell 5.1 syntax precheck for the DSH pwsh tool: parses each command with the 5.1 language parser before execution and shows blocked syntax errors.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "dsh": ">=0.3.0-rc.3"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout"
+      ]
+    }
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib/precheck.mjs",
+    "cordis.patch.yml",
+    "locale/en.json",
+    "locale/zh.json",
+    "README.md"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "PTC context threshold limit",
+    "description": "Profiles: desktop, web. Sets the PTC preset context compaction threshold to 0.65; disable to restore the DSH default."
+  }
+}

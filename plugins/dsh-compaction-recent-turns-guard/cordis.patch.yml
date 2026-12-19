@@ -1,0 +1,5 @@
+# DSH Desktop: strict recent-turn compaction guard.
+# This bundle is independent from the PTC threshold bundle.
+- insert:
+    - id: compaction-recent-turns-guard
+      name: '@local/dsh-compaction-recent-turns-guard'

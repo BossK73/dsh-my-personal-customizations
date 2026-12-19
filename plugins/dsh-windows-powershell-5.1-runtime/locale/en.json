@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Windows PowerShell 5.1 runtime settings",
+    "description": "Profiles: desktop. Sets the pwsh executor to Windows PowerShell 5.1 and its max output to 8000 bytes; disable to restore the DSH defaults."
+  }
+}

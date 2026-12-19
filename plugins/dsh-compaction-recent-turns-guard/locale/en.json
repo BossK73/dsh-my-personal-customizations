@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Recent-turn context protection",
+    "description": "Profiles: desktop. When compacting, keeps the last 3 user turns (including all their tool calls); falls back to 2, then 1, then full compaction."
+  }
+}

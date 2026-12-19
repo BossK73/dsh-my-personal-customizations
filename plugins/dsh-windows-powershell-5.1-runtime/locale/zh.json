@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Windows PowerShell 5.1 运行设置",
+    "description": "适用 profile：desktop。将 pwsh 执行器设为 Windows PowerShell 5.1，最大输出设为 8000 字节；停用即恢复 DSH 默认值。"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "@local/dsh-plugin-update-watch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DSH Desktop-only update watch: after a DSH upgrade checks review-wrap compatibility; every start checks plugin compatibility and newer versions with a draggable notice. Never installs updates.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib/analysis.mjs",
+    "lib/maintenance.mjs",
+    "lib/fast-lookup.mjs",
+    "cordis.patch.yml",
+    "locale/en.json",
+    "locale/zh.json",
+    "README.md",
+    "icon.svg"
+  ],
+  "engines": {
+    "dsh": ">=0.3.0-rc.3"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout"
+      ]
+    }
+  }
+}

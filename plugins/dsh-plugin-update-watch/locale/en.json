@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Plugin compatibility and personalization maintenance",
+    "description": "Profiles: desktop. Checks plugin compatibility and available updates; after a DSH upgrade checks review preview line wrap. Never installs updates."
+  }
+}

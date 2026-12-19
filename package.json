@@ -1,0 +1,7 @@
+{
+  "name": "dsh-desktop-compat-suite",
+  "version": "1.1.0",
+  "private": true,
+  "description": "DSH Desktop personalization suite: plugin compatibility check, review-preview line wrapping, and Windows PowerShell 5.1 syntax precheck",
+  "license": "MIT"
+}

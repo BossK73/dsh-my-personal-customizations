@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "PTC 上下文阈值限制",
+    "description": "适用 profile：desktop、web。将 PTC 预设的上下文压缩阈值设为 0.65；停用即恢复 DSH 默认值。"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Windows PowerShell 5.1 语法预检",
+    "description": "适用 profile：desktop。pwsh 工具执行前用 Windows PowerShell 5.1 自身的解析器检查语法；发现 5.1 不支持的语法时拒绝执行并显示检测结果。"
+  }
+}

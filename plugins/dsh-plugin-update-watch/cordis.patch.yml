@@ -1,0 +1,3 @@
+- insert:
+    - id: plugin-update-watch
+      name: '@local/dsh-plugin-update-watch'

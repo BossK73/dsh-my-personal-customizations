@@ -1,0 +1,27 @@
+{
+  "name": "@local/dsh-ptc-compaction-threshold",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Profiles: desktop, web. Sets the PTC preset context compaction threshold rate to 0.65; disable to restore the DSH default.",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "dsh": ">=0.3.0-rc.3"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/en.json",
+    "locale/zh.json",
+    "README.md"
+  ]
+}

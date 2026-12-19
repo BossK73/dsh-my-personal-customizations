@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "变更评审预览换行",
+    "description": "适用 profile：desktop、web。变更评审界面中，自动为未开启换行的差异预览打开换行。"
+  }
+}

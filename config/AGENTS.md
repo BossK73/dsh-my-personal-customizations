@@ -9,3 +9,7 @@
 - 专用环境（如 VS 的 `VsDevCmd.bat`）仅需时在该命令内临时加载；用 vswhere 按版本选（2022=17.x，2026=18.x）；不改默认 shell。
 - 省 token：只印所需片段，大结果落文件，不整份打印 README/JSON/日志；新 MCP 设 `toolLoading: on-demand`。
 - DSH 升级后执行 `@local/dsh-plugin-update-watch`。
+
+## 任务面板
+
+**硬性要求**：`todo_write` 必须随进度实时整表更新，禁止等全部做完才补写。多步任务开始前先建表：未开始 `pending`、进行中 `in_progress`、完成 `completed`；仅并行时可有多个 `in_progress`。任一状态变化后，立即重发完整 `todos`，未更新不得继续。新一轮开始面板清空，续作前先重建。

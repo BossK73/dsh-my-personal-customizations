@@ -8,6 +8,11 @@
  * Only the exact legacy shapes are removed. Any customization is left alone
  * and reported so the user can review it.
  *
+ * Also removes a legacy mcp-server-zword insert that exactly matches the
+ * recorded Streamable HTTP / Bearer / on-demand registration; the
+ * zword-control bundle now registers that server itself. A modified row is
+ * kept with a warning.
+ *
  * Usage: electron-node migrate-profile.mjs <cordis.patch.yml> <dsh cli.js> [expected pwsh.exe path]
  */
 import { readFile, writeFile } from 'node:fs/promises'
@@ -46,9 +51,48 @@ if (defaultPresetConfig === null) { console.log('Could not read the shipped pres
 const removed = []
 const warnings = []
 const items = document.contents.items
+function isLegacyZwordRow(row) {
+  if (!YAML.isMap(row) || row.get('id') !== 'mcp-server-zword') return false
+  if (row.get('name') !== '@deepseek-ai/dsh-mcp-manager/server') return false
+  const config = row.get('config')
+  const value = typeof config?.toJSON === 'function' ? config.toJSON() : config
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const keys = Object.keys(value).sort().join(',')
+  if (keys !== 'headers,serverName,startupTimeoutMs,toolCallTimeoutMs,toolLoading,transport,url') return false
+  const headers = value.headers
+  return value.serverName === 'zword'
+    && value.transport === 'streamable-http'
+    && value.url === 'http://127.0.0.1:8765/mcp'
+    && value.toolLoading === 'on-demand'
+    && value.toolCallTimeoutMs === 300000
+    && value.startupTimeoutMs === 30000
+    && headers && typeof headers === 'object' && !Array.isArray(headers)
+    && Object.keys(headers).join(',') === 'Authorization'
+    && typeof headers.Authorization === 'string'
+    && headers.Authorization === 'Bearer ${credential:ZWORD_MCP_HTTP_TOKEN}'
+}
 for (let index = items.length - 1; index >= 0; index--) {
   const item = items[index]
-  if (!YAML.isMap(item) || item.has('insert')) continue
+  if (!YAML.isMap(item)) continue
+  if (item.has('insert')) {
+    const inserted = item.get('insert')
+    if (!YAML.isSeq(inserted)) continue
+    // Drop only a pure legacy zword insert; if the insert also adds unrelated rows,
+    // remove just the zword row and leave the rest in place.
+    for (let rowIndex = inserted.items.length - 1; rowIndex >= 0; rowIndex--) {
+      const row = inserted.items[rowIndex]
+      const looksLikeZword = YAML.isMap(row) && row.get('id') === 'mcp-server-zword'
+      if (!looksLikeZword) continue
+      if (isLegacyZwordRow(row)) {
+        inserted.items.splice(rowIndex, 1)
+        removed.push('mcp-server-zword (legacy zword MCP registration; handled by the zword-control bundle)')
+      } else {
+        warnings.push('mcp-server-zword has custom content; left in place (it conflicts with the zword-control bundle)')
+      }
+    }
+    if (inserted.items.length === 0) items.splice(index, 1)
+    continue
+  }
   const id = item.get('id')
   if (id === 'preset-ptc') {
     const config = item.get('config')
@@ -93,6 +137,14 @@ for (let index = items.length - 1; index >= 0; index--) {
       }
     }
     warnings.push('pwsh-sandbox has custom content; left in place (it overrides the new Windows PowerShell 5.1 runtime bundle)')
+  }
+  if (id === 'mcp-server-zword') {
+    if (isLegacyZwordRow(item)) {
+      items.splice(index, 1)
+      removed.push('mcp-server-zword (legacy zword MCP registration; handled by the zword-control bundle)')
+    } else {
+      warnings.push('mcp-server-zword has custom content; left in place (it conflicts with the zword-control bundle)')
+    }
   }
 }
 if (removed.length > 0) {

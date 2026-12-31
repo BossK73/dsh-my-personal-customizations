@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "zword 按需启停",
+    "description": "启用时启动 zword 并注册其 MCP 服务，停用时注销并结束 zword 进程；首次启用会自动下载并校验 zword 0.2.7。"
+  }
+}

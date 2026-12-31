@@ -16,7 +16,8 @@ $bundleSpecs = @(
     @{ Name = '@local/dsh-windows-powershell-5.1-syntax-precheck'; Source = (Join-Path $repoRoot 'plugins\dsh-windows-powershell-5.1-syntax-precheck') },
     @{ Name = '@local/dsh-ptc-compaction-threshold'; Source = (Join-Path $repoRoot 'plugins\dsh-ptc-compaction-threshold') },
     @{ Name = '@local/dsh-windows-powershell-5.1-runtime'; Source = (Join-Path $repoRoot 'plugins\dsh-windows-powershell-5.1-runtime') },
-    @{ Name = '@local/dsh-compaction-recent-turns-guard'; Source = (Join-Path $repoRoot 'plugins\dsh-compaction-recent-turns-guard') }
+    @{ Name = '@local/dsh-compaction-recent-turns-guard'; Source = (Join-Path $repoRoot 'plugins\dsh-compaction-recent-turns-guard') },
+    @{ Name = '@local/dsh-zword-control'; Source = (Join-Path $repoRoot 'plugins\dsh-zword-control') }
 )
 foreach ($bundle in $bundleSpecs) {
     if (-not (Test-Path -LiteralPath (Join-Path $bundle.Source 'package.json'))) {
@@ -90,7 +91,7 @@ foreach ($bundle in $bundleSpecs) {
     $installPaths += $target
 }
 
-Write-Host 'Registering the six bundles through the bundled DSH Desktop CLI...'
+Write-Host 'Registering the seven bundles through the bundled DSH Desktop CLI...'
 $oldRace = $env:ELECTRON_RUN_AS_NODE
 $oldHome = $env:DSH_HOME
 $code = 1
@@ -172,6 +173,7 @@ Write-Host '  @local/dsh-windows-powershell-5.1-syntax-precheck   (Windows Power
 Write-Host '  @local/dsh-ptc-compaction-threshold   (PTC 上下文阈值限制)'
 Write-Host '  @local/dsh-windows-powershell-5.1-runtime   (Windows PowerShell 5.1 运行设置)'
 Write-Host '  @local/dsh-compaction-recent-turns-guard   (最近轮次上下文保护)'
+Write-Host '  @local/dsh-zword-control   (zword 按需启停)'
 Write-Host "Bundle files: $installRoot"
 Write-Host "Profile backup: $profileBackup"
 Write-Host "AGENTS.md target: $agentsTarget"

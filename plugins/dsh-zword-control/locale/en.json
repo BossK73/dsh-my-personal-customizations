@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "zword on demand",
+    "description": "Starts zword when enabled, registers its MCP server, and stops zword when disabled. Downloads and verifies zword 0.2.7 on first use."
+  }
+}

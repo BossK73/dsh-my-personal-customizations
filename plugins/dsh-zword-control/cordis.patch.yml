@@ -1,0 +1,20 @@
+# DSH Desktop zword control bundle.
+# Enabling this bundle starts zword and registers its MCP server; disabling it
+# unregisters the server and stops the zword process tree. The ptc-runtime
+# override below is part of this bundle layer, so disabling the bundle restores
+# the DSH defaults (timeoutMs 120000 / maxTimeoutMs 600000).
+- insert:
+    - id: zword-control
+      name: '@local/dsh-zword-control'
+      config:
+        version: '0.2.7'
+        host: '127.0.0.1'
+        port: 8765
+        tools: compact
+        toolCallTimeoutMs: 3600000
+        startupTimeoutMs: 30000
+- id: ptc-runtime
+  name: '@deepseek-ai/dsh-ptc-runtime-node'
+  config:
+    timeoutMs: 3660000
+    maxTimeoutMs: 3660000

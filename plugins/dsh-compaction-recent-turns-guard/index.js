@@ -75,13 +75,33 @@ export async function apply(ctx) {
   // A faster HMR generation may arrive before the old context's effect cleanup.
   try { proto[GUARD_STATE]?.restore?.() } catch { /* best effort */ }
 
-  async function recentRange(engine, session, measurement, keepTurns, header) {
+  /**
+   * Compact one selected range through the installed engine. DSH 0.4 routes
+   * automatic pressure and overflow through compactRange(start, end, agent,
+   * options, signal) and expects the routed budgets (quote/recent-dialogue
+   * settings); older engines only expose compactRegion. Keep both working.
+   */
+  async function compactSelected(engine, agent, start, end, signal, options) {
+    const session = agent.session
+    if (typeof engine.compactRange === 'function') {
+      const budget = typeof engine.routedBudgets === 'function' ? engine.routedBudgets(session) : {}
+      return engine.compactRange(start, end, agent, {
+        owner: 'current-turn',
+        stability: 'whole-surface',
+        ...budget,
+        ...(options || {}),
+      }, signal)
+    }
+    return engine.compactRegion(start, end, agent, signal)
+  }
+
+  async function recentRange(engine, session, measurement, keepTurns, header, keepUnread) {
     const events = await session.readEvents()
     if (header) measurement = engine.ctx.tokenMeter.measure(session, header)
     else measurement = engine.ctx.tokenMeter.measure(session)
     const choice = chooseRecentTurnRetention(measurement.nodes, events, keepTurns)
     if (choice === null) return null
-    const range = selectCompactableRange(session, measurement, choice.retainTokens)
+    const range = selectCompactableRange(session, measurement, choice.retainTokens, keepUnread === true)
     if (range === null) return null
     const endIndex = measurement.nodes.findIndex(node => node.seq === range.end)
     if (endIndex < 0 || endIndex >= choice.boundaryIndex) return null
@@ -111,22 +131,25 @@ export async function apply(ctx) {
     if (measurement.totalTokens < spec.thresholdTokens) return null
     let result = null
     for (let keep = RECENT_TURN_LIMIT; keep >= 1; keep -= 1) {
-      const range = await recentRange(engine, agent.session, measurement, keep, header)
+      const range = await recentRange(engine, agent.session, measurement, keep, header, true)
       if (range === null) continue
       logger?.info?.('recent-turn guard: trying to keep the last ' + keep + ' turn(s)')
-      result = await engine.compactRegion(range.start, range.end, agent, signal)
+      result = await compactSelected(engine, agent, range.start, range.end, signal, {
+        checkpointLimitTokens: spec.thresholdTokens - (measurement.totalTokens - range.tokens),
+      })
       measurement = meter.measure(agent.session, header)
       if (measurement.totalTokens < spec.thresholdTokens) return result
     }
-    for (let attempt = 0; attempt <= spec.compactionRetries; attempt += 1) {
-      const range = selectCompactableRange(agent.session, measurement, 0)
+    const retries = Number.isInteger(spec.compactionRetries) ? spec.compactionRetries : 0
+    for (let attempt = 0; attempt <= retries; attempt += 1) {
+      const range = selectCompactableRange(agent.session, measurement, 0, false)
       if (range === null) {
         if (result === null && !requireBelowThreshold) return null
         throw new Error('no safe compaction range can reduce context below threshold '
           + '(' + measurement.totalTokens + ' estimated tokens >= threshold ' + spec.thresholdTokens + ')')
       }
       logger?.info?.('recent-turn guard: full compaction fallback attempt ' + (attempt + 1))
-      result = await engine.compactRegion(range.start, range.end, agent, signal)
+      result = await compactSelected(engine, agent, range.start, range.end, signal, null)
       measurement = meter.measure(agent.session, header)
       if (measurement.totalTokens < spec.thresholdTokens) return result
     }
@@ -154,17 +177,17 @@ export async function apply(ctx) {
     }
     let result = null
     for (let keep = RECENT_TURN_LIMIT; keep >= 1; keep -= 1) {
-      const range = await recentRange(engine, session, measurement, keep, undefined)
+      const range = await recentRange(engine, session, measurement, keep, undefined, false)
       if (range === null) continue
       logger?.info?.('recent-turn guard: overflow recovery tries to keep the last ' + keep + ' turn(s)')
-      result = await engine.compactRegion(range.start, range.end, agent, signal)
+      result = await compactSelected(engine, agent, range.start, range.end, signal, null)
       measurement = engine.ctx.tokenMeter.measure(session)
       if (thresholdTokens === null || measurement.totalTokens < thresholdTokens) return result
     }
-    const range = selectCompactableRange(session, measurement, 0)
+    const range = selectCompactableRange(session, measurement, 0, false)
     if (range === null) return result
     logger?.info?.('recent-turn guard: overflow recovery uses a full compaction fallback')
-    return engine.compactRegion(range.start, range.end, agent, signal)
+    return compactSelected(engine, agent, range.start, range.end, signal, null)
   }
 
   async function compactNow(agent, signal, sourceCommandId) {
@@ -178,14 +201,15 @@ export async function apply(ctx) {
           let measurement = engine.ctx.tokenMeter.measure(agent.session)
           let range = null
           for (let keep = RECENT_TURN_LIMIT; keep >= 1; keep -= 1) {
-            range = await recentRange(engine, agent.session, measurement, keep, undefined)
+            range = await recentRange(engine, agent.session, measurement, keep, undefined, true)
             if (range !== null) break
           }
-          if (range === null) range = selectCompactableRange(agent.session, measurement, 0)
+          if (range === null) range = selectCompactableRange(agent.session, measurement, 0, true)
           if (range === null) return null
           return await compactSurfaceRegion(engine.regionDependencies(), agent.session, range.start, range.end, agent,
             {
               owner: null, stability: 'selected-span',
+              ...(typeof engine.routedBudgets === 'function' ? engine.routedBudgets(agent.session) : {}),
               ...(sourceCommandId === undefined ? {} : { sourceCommandId }),
               flush: async () => { await engine.ctx.sessions.flush(agent.session) },
             }, operationSignal)

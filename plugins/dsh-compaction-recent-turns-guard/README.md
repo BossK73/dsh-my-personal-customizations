@@ -15,4 +15,4 @@ DSH 自带的 `dsh-compaction-basic` 只有按 token 预算的 `retainTokens`/`r
 
 边界选择：从当前 priced surface 末尾向前按 `turn/start`/`turn/end` 的 turn 标签统计连续的不同 turn；找到第 N 个完整 turn 的第一个节点（turn 内部全部 step 不拆），再通过内置 `selectCompactableRange` 的边界校验和工具配对保护确定压缩范围。若没有更旧的前缀可压，或保留 N 轮压缩后仍在阈值以上，就降级 N→N−1。最后全量压缩仍用内置选择（保留最后一个平衡单元）。
 
-依赖：`dsh-compaction-basic` 的内部编译模块和导出结构（DSH 0.3.0-rc.4 验证）。若未来 DSH 改动这些私有方法或导出，本 bundle 会启动失败而不是静默失效；届时需按新版本更新。
+依赖：`dsh-compaction-basic` 的内部编译模块和导出结构（DSH 0.4.0-rc.2 验证）。0.4 的自动压缩改为 `compactRange(start, end, agent, options, signal)` + `routedBudgets()`（quoteTokens/quoteBeforeSummary/includeFailedToolCalls/maxSummaryOmissions/toolResultLimits），压力路径额外传 `checkpointLimitTokens`；`selectCompactableRange` 的第 4 个参数 `keepUnread` 在 pressure/`/compact` 传 `true`、overflow 传 `false`。旧版 `compactionRetries` 已被 0.4 拒绝，回退次数在缺失时按 0 次处理（仍保留一次全量回退）。若未来 DSH 改动这些私有方法或导出，本 bundle 会启动失败而不是静默失效；届时需按新版本更新。

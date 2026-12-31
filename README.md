@@ -7,20 +7,21 @@
 | **插件兼容性与个性化维护** | `@local/dsh-plugin-update-watch` | DSH Desktop 启动/插件变化时检测兼容性和可用更新；DSH 升级后自动重建阈值快照、检查变更评审换行预览并做运行时自检 |
 | **变更评审预览换行** | `@local/dsh-review-wrap-default` | 变更评审界面里自动开启差异预览的换行 |
 | **Windows PowerShell 5.1 语法预检** | `@local/dsh-windows-powershell-5.1-syntax-precheck` | `pwsh` 工具执行前用 Windows PowerShell 5.1 自身解析器检查语法；不允许的语法会被拒绝，并在对话框上方短暂显示结果（自动淡出） |
-| **PTC 上下文阈值限制** | `@local/dsh-ptc-compaction-threshold` | 启用时把 PTC 预设的 `compaction-basic.config.thresholdRatio` 设为 0.65；停用即恢复 DSH 默认值（0.8） |
+| **PTC 上下文阈值限制** | `@local/dsh-ptc-compaction-threshold` | 启用时把 PTC 预设的 `compaction-basic.config.thresholdRatio` 设为 0.65；停用即恢复 DSH 默认值（0.9） |
 | **Windows PowerShell 5.1 运行设置** | `@local/dsh-windows-powershell-5.1-runtime` | 启用时把 `pwsh-sandbox.pwshPath` 设为 Windows PowerShell 5.1（由 `SystemRoot` 动态生成）并把 `maxOutputBytes` 设为 8000 字节；停用即恢复 DSH 默认值 |
 | **最近轮次上下文保护** | `@local/dsh-compaction-recent-turns-guard` | 压缩时按用户提交的 turn 保留最近 3 轮（含该轮全部工具调用）；无法保留时依次尝试 2 轮、1 轮，最后全量压缩 |
 | **zword 按需启停** | `@local/dsh-zword-control` | 启用时启动/接管本地 zword，首次使用自动下载并校验 zword 0.2.7，把 MCP 按 on-demand 注册到 DSH 并放宽相关超时；停用时注销 MCP、结束 zword 进程树并恢复 DSH 默认超时 |
 
-七个组合包保持独立开关。更新检测只提醒，不会自动安装或更新插件。两个设置 bundle 是纯配置覆盖：启用即生效，停用其 patch 层后恢复 DSH 默认值（`thresholdRatio: 0.8` / `maxOutputBytes: 64000`）。PTC 阈值 bundle 的 `preset-ptc` 配置是整块快照；DSH 升级后 `update-watch` 会用新版本自带的 `ptc.patch.yml` 自动重建该快照（保留当前阈值，默认 0.65），并尝试通过 HMR 让新 patch 生效。最近轮次保护 bundle 与 PTC 阈值完全解耦：它在 Host 内存里包住 `BasicCompactionEngine`，按 `turn/start` / `turn/end` 计算边界，不依赖也不修改 0.65 阈值。`zword 按需启停` bundle 用独立 patch 层临时把 `ptc-runtime` 的 `timeoutMs` / `maxTimeoutMs` 调到 3660000 ms，停用即恢复 DSH 默认值，并注销 MCP、结束其启动或接管的 zword 进程。升级后还会用 `listPlugins().fiberPhase` 对语法预检和最近轮次保护做运行时自检；失败会在面板中标为不兼容。
+七个组合包保持独立开关。更新检测只提醒，不会自动安装或更新插件。两个设置 bundle 是纯配置覆盖：启用即生效，停用其 patch 层后恢复 DSH 默认值（`thresholdRatio: 0.9` / `maxOutputBytes: 64000`）。PTC 阈值 bundle 的 `preset-ptc` 配置是整块快照；DSH 升级后 `update-watch` 会用新版本自带的 `ptc.patch.yml` 自动重建该快照（保留当前阈值，默认 0.65），并尝试通过 HMR 让新 patch 生效。最近轮次保护 bundle 与 PTC 阈值完全解耦：它在 Host 内存里包住 `BasicCompactionEngine`，按 `turn/start` / `turn/end` 计算边界，不依赖也不修改 0.65 阈值。`zword 按需启停` bundle 用独立 patch 层临时把 `ptc-runtime` 的 `timeoutMs` / `maxTimeoutMs` 调到 3660000 ms，停用即恢复 DSH 默认值，并注销 MCP、结束其启动或接管的 zword 进程。升级后还会用 `listPlugins().fiberPhase` 对语法预检和最近轮次保护做运行时自检；失败会在面板中标为不兼容。
 
-兼容性检测结果中显示当前阈值、最大输出、语法预检和换行预览的状态，顺序是：
+兼容性检测结果中显示当前阈值、最大输出、语法预检、最近轮次保护、zword 按需启停和换行预览的状态，顺序是：
 
 ```text
 PTC 预设上下文压缩阈值是 0.65
 PowerShell 命令最大输出是 8000 字节
 已启用 Windows PowerShell 5.1 语法预检
 已启用最近轮次上下文保护
+已启用 zword
 已启用变更评审换行预览
 ```
 
@@ -120,4 +121,4 @@ git push -u origin github-single:main
 - `scripts/migrate-profile.mjs` — 安全地移除旧版自动生成的 profile 覆盖。
 - `config/AGENTS.md` — 安装到 `%USERPROFILE%\.dsh\AGENTS.md` 的指令文件。
 - `docs/DSH-CHANGES.md` — 对原 DSH 的改动审计。
-- 测试：82 个（update-watch 48 个、语法预检 7 个、最近轮次保护 9 个、zword 控制 18 个）。
+- 测试：83 个（update-watch 49 个、语法预检 7 个、最近轮次保护 9 个、zword 控制 18 个）。

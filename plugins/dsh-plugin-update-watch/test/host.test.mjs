@@ -432,6 +432,30 @@ test('the check records whether the recent-turn compaction guard bundle is enabl
     await rm(dir, { recursive: true, force: true })
   }
 })
+test('the check records whether the on-demand zword control bundle is enabled and updates on a plugin change', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'dsh-puw-'))
+  globalThis.__dshTestRuntime = '0.3.0-rc.1'
+  const zwordBundle = {
+    name: '@local/dsh-zword-control', version: '1.0.0', enabled: true, installed: true,
+    availability: 'profile', source: 'link:C:/tmp/dsh-zword-control',
+    rows: [{ rowId: 'zword-control', moduleName: '@local/dsh-zword-control', entryId: 'include:zword-control' }],
+  }
+  const dataset = { bundles: [registry('good'), REVIEW_WRAP, zwordBundle], packuments: { good: packument('good', [manifest('good', '1.0.0')]) } }
+  const fixture = makeCtx(dir, dataset)
+  try {
+    await hmrContext.run(true, () => plugin.apply(fixture.ctx))
+    await poke(fixture)
+    const initial = await waitFor(async () => { const value = await readState(dir); return value && value.check ? value : null })
+    assert.equal(initial.check.zwordControlEnabled, true, 'enabled + live rows is recorded as enabled')
+    zwordBundle.enabled = false
+    fixture.emit('plugin-manager/changed', { reason: 'set_bundle' })
+    const after = await waitFor(async () => { const value = await readState(dir); return value && value.check.id !== initial.check.id ? value : null })
+    assert.equal(after.check.zwordControlEnabled, false, 'a fresh check sees the disabled bundle')
+  } finally {
+    fixture.dispose()
+    await rm(dir, { recursive: true, force: true })
+  }
+})
 test('check.settings reads current threshold/maxOutput and falls back to DSH defaults without tuning', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'dsh-puw-'))
   globalThis.__dshTestRuntime = '0.3.0-rc.1'
@@ -441,7 +465,7 @@ test('check.settings reads current threshold/maxOutput and falls back to DSH def
     await hmrContext.run(true, () => plugin.apply(fixture.ctx))
     await poke(fixture)
     const initial = await waitFor(async () => { const value = await readState(dir); return value && value.check ? value : null })
-    assert.deepEqual(initial.check.settings, { thresholdRatio: 0.8, maxOutputBytes: 64000, error: null })
+    assert.deepEqual(initial.check.settings, { thresholdRatio: 0.9, maxOutputBytes: 64000, error: null })
     fixture.editor.current.plugins.find(plugin => plugin.id === 'compaction').config[0].config = { thresholdRatio: 0.65 }
     fixture.editor.pwsh.maxOutputBytes = 8000
     fixture.emit('plugin-manager/changed', { reason: 'set_bundle' })

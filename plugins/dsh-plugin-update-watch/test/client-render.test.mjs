@@ -35,6 +35,7 @@ test('Notice renders the runtime-change findings in Chinese, dismisses and can s
           ok: false, error: null,
           syntaxPrecheckEnabled: true,
           recentTurnsGuardEnabled: true,
+          zwordControlEnabled: true,
           settings: { thresholdRatio: 0.65, maxOutputBytes: 8000, error: null },
           runtimeSelfCheck: { ok: true, checked: true, issues: [] },
           summary: { updates: 1, blocked: 1, failed: 1, current: 1, skipped: 2 },
@@ -148,7 +149,7 @@ test('Notice renders the runtime-change findings in Chinese, dismisses and can s
   assert.equal(fetchCalls[0], 'api/plugin-update-watch.state')
   const tree = render()
   const text = textOf(tree)
-  for (const expected of ['DSH 已更新到 0.3.0-rc.3', '1 个插件可更新', '1 个插件不兼容', '1 个网络插件无法判断兼容性', 'dsh-cost-meter', '1.9.119 → 1.9.120', '可更新', 'bad-plugin', 'engines.dsh ^0.2.0', 'unknown-plugin', '网络不可用', '1 个已是最新', '2 个本地插件未自动检查', '打开插件页', '重新检查', '忽略', 'DSH 升级后的自动维护', 'PTC 预设上下文压缩阈值是 0.65', 'PowerShell 命令最大输出是 8000 字节', '已启用 Windows PowerShell 5.1 语法预检', '已启用最近轮次上下文保护', '已启用变更评审换行预览']) {
+  for (const expected of ['DSH 已更新到 0.3.0-rc.3', '1 个插件可更新', '1 个插件不兼容', '1 个网络插件无法判断兼容性', 'dsh-cost-meter', '1.9.119 → 1.9.120', '可更新', 'bad-plugin', 'engines.dsh ^0.2.0', 'unknown-plugin', '网络不可用', '1 个已是最新', '2 个本地插件未自动检查', '打开插件页', '重新检查', '忽略', 'DSH 升级后的自动维护', 'PTC 预设上下文压缩阈值是 0.65', 'PowerShell 命令最大输出是 8000 字节', '已启用 Windows PowerShell 5.1 语法预检', '已启用最近轮次上下文保护', '已启用 zword', '已启用变更评审换行预览']) {
     assert.ok(text.includes(expected), 'expected text: ' + expected)
   }
   const thresholdText = text.indexOf('PTC 预设上下文压缩阈值是 0.65')
@@ -158,8 +159,10 @@ test('Notice renders the runtime-change findings in Chinese, dismisses and can s
   assert.ok(thresholdText < maxOutputText, 'max output follows the threshold line')
   assert.ok(maxOutputText < precheckText, 'syntax precheck follows the max-output line')
   const recentTurnsText = text.indexOf('已启用最近轮次上下文保护')
+  const zwordText = text.indexOf('已启用 zword')
   assert.ok(precheckText < recentTurnsText, 'recent-turn protection has the same status level after the syntax precheck')
-  assert.ok(recentTurnsText < wrapText, 'review-wrap comes after the status lines')
+  assert.ok(recentTurnsText < zwordText, 'zword on-demand control follows the recent-turn protection line')
+  assert.ok(zwordText < wrapText, 'review-wrap comes after the status lines')
   assert.ok(precheckText < text.indexOf('检查时间'), 'syntax precheck comes before the check-time footer')
   assert.equal((text.match(/重新检查/g) || []).length >= 1, true)
   assert.ok(text.includes('刷新检查接入正常'), 'the upgrade maintenance reports the listVersions bridge is installed')
@@ -174,6 +177,7 @@ test('Notice renders the runtime-change findings in Chinese, dismisses and can s
   assert.ok(english.includes('Review line-wrap preview is enabled'))
   assert.ok(english.includes('Windows PowerShell 5.1 syntax precheck is enabled'))
   assert.ok(english.includes('Recent-turn context protection is enabled'))
+  assert.ok(english.includes('zword is enabled'))
   const japanese = textOf(render('ja'))
   assert.ok(japanese.includes('DSH updated to 0.3.0-rc.3'), 'non-Chinese DSH locales fall back to English')
   assert.ok(japanese.includes('Automatic post-upgrade maintenance'))
@@ -217,6 +221,7 @@ test('Notice renders the runtime-change findings in Chinese, dismisses and can s
   failed.state.check.id = 'check-2'
   failed.state.check.settings = { thresholdRatio: null, maxOutputBytes: null, error: 'configEditor unavailable' }
   failed.state.check.runtimeSelfCheck = { ok: false, checked: true, issues: [{ feature: 'recent-turns-guard', code: 'not-active', detail: 'fiberPhase=loading' }] }
+  failed.state.check.zwordControlEnabled = false
   failed.state.upgradeMaintenance = {
     runtimeVersion: '0.3.0-rc.3', ok: false,
     reviewWrap: { ok: false, code: 'markers-missing', detail: 'data-changes-review=true; data-review-tool=wrap=false' },
@@ -226,6 +231,7 @@ test('Notice renders the runtime-change findings in Chinese, dismisses and can s
   assert.ok(failedText.includes('无法读取当前配置：configEditor unavailable'))
   assert.ok(failedText.includes('未启用变更评审换行预览：DSH 变更评审界面已不含变更评审换行预览控件'))
   assert.ok(failedText.includes('运行时自检失败，按不兼容处理：最近轮次上下文保护（fiberPhase=loading）'))
+  assert.ok(failedText.includes('未启用 zword'), 'a check with zwordControlEnabled false renders the disabled status')
 
   hooks[0] = snapshots.checking
   const loading = render()

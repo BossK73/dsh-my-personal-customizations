@@ -31,9 +31,10 @@
 ### 当前设置显示
 
 - `check.recentTurnsGuardEnabled` 来自当前 `listBundles`：独立 bundle `@local/dsh-compaction-recent-turns-guard` 的 enabled + live rows，与语法预检同级的「已启用/未启用最近轮次上下文保护」。
-- `check.settings` 每次检查只读当前配置：`thresholdRatio`（PTC 预设 `compaction-basic.config.thresholdRatio`，缺省 0.8）和 `maxOutputBytes`（`pwsh-sandbox.config.maxOutputBytes`，缺省 64000 字节）。读不到配置时记 `{ error }`，不阻塞检查。
+- `check.zwordControlEnabled` 来自当前 `listBundles`：独立 bundle `@local/dsh-zword-control` 的 enabled + live rows，与语法预检同级的「已启用 zword / 未启用 zword」；启用/停用该 bundle 后的下一次检查立即反映，停用时只记录未启用状态，不读取 zword 进程或安装目录。
+- `check.settings` 每次检查只读当前配置：`thresholdRatio`（PTC 预设 `compaction-basic.config.thresholdRatio`，缺省 0.9）和 `maxOutputBytes`（`pwsh-sandbox.config.maxOutputBytes`，缺省 64000 字节）。读不到配置时记 `{ error }`，不阻塞检查。
 - 阈值与最大输出由独立配置 bundle 管理：`@local/dsh-ptc-compaction-threshold`（0.65）与 `@local/dsh-windows-powershell-5.1-runtime`（pwshPath + maxOutput 8000）。**本插件不调用 configEditor.edit，也不把 preset-ptc 写进 profile**；启用/停用 bundle 就会立即反映到下一次检查。
-- 兼容性面板的顺序为：PTC 阈值 → PowerShell 命令最大输出 → Windows PowerShell 5.1 语法预检 → 最近轮次上下文保护 → 变更评审换行预览 → 刷新检查接入状态。后两者和语法预检一样显示「已启用 / 未启用」状态。
+- 兼容性面板的顺序为：PTC 阈值 → PowerShell 命令最大输出 → Windows PowerShell 5.1 语法预检 → 最近轮次上下文保护 → zword 按需启停 → 变更评审换行预览 → 刷新检查接入状态。这几项和语法预检一样显示「已启用 / 未启用」状态。
 
 ## 快速检测
 
@@ -77,7 +78,7 @@
 
 ## 状态与网络
 
-- 状态文件：`<profile>/.plugin-update-watch/state.json`：`runtimeVersion`、`check`（findings/summary/timings/listVersionsHook/settings/syntaxPrecheckEnabled/recentTurnsGuardEnabled）、`upgradeMaintenance`（`reviewWrap`、`listVersionsHook`）、`ignoredUpdates`、`fingerprint`。
+- 状态文件：`<profile>/.plugin-update-watch/state.json`：`runtimeVersion`、`check`（findings/summary/timings/listVersionsHook/settings/syntaxPrecheckEnabled/recentTurnsGuardEnabled/zwordControlEnabled）、`upgradeMaintenance`（`reviewWrap`、`listVersionsHook`）、`ignoredUpdates`、`fingerprint`。
 - 路由：`GET /api/plugin-update-watch.state`；`POST /api/plugin-update-watch.check`；`POST /api/plugin-update-watch.ignore`（body `{name}`，只接受未阻塞且可更新的条目）；`POST /api/plugin-update-watch.unignore`（移除一个已忽略的 name）。均为 Connection 的已认证 owner 路由。
 - localStorage：`dsh-plugin-update-watch.clean-runtime.v7`（同版本清静确认）、`dsh-plugin-update-watch.position`（拖动位置）。旧版的 `.dismissed-check` 已不使用。
 - 网络请求只用 `fetch` 读取 npm registry 的元数据；没有遥测。
@@ -99,7 +100,7 @@
 - `lib/maintenance.mjs`：`analyzeReviewWrapMarkers`（review UI 标记）。阈值/输出配置已移到独立 bundle。
 - `lib/fast-lookup.mjs`：registry URL 规划、packument 候选选择。
 - `client.js`：Client 半（shell.overlay 卡片、拖动/淡入淡出/动画、逐项忽略、状态轮询）。
-- 测试（48 个）：在 bundle 目录下、用 DSH 的 Electron Node 运行：
+- 测试（49 个）：在 bundle 目录下、用 DSH 的 Electron Node 运行：
 
 ```powershell
 $env:ELECTRON_RUN_AS_NODE = '1'

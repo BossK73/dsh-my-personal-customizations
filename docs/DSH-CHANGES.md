@@ -46,8 +46,8 @@
 
 #### `@local/dsh-ptc-compaction-threshold` 的 patch 层
 
-- 以 DSH 0.3.0-rc.4 的 `preset-ptc` 配置为整块快照（Loader 的 `config` 是整体替换），把 `compaction-basic.config.thresholdRatio` 设为 `0.65`。
-- 启用该 bundle → `thresholdRatio: 0.65`；停用 → DSH 默认 `0.8`。
+- 以 DSH 0.4.0-rc.2 的 `preset-ptc` 配置为整块快照（Loader 的 `config` 是整体替换），把 `compaction-basic.config.thresholdRatio` 设为 `0.65`。
+- 启用该 bundle → `thresholdRatio: 0.65`；停用 → DSH 默认 `0.9`。
 - 由于快照绑定 DSH 的默认 preset 组成，`dsh-plugin-update-watch` 在 runtimeVersion 变化后的维护中会读取新版本 `@deepseek-ai/dsh-web-app/presets/ptc.patch.yml`，自动重建这个 bundle 自己的 `cordis.patch.yml`，并保留旧快照中的 `thresholdRatio`（缺省 0.65）。它仍是 bundle 层的 patch，不改 profile；启用/停用语义不变。
 - 重建后若 Host 的 `hmr` 服务存在，会 `hmr.runExclusive(() => hmr.reconcileProfile())`，应用新组合；没有 HMR 则下次加载生效。结果记在 `upgradeMaintenance.preset`（ok/changed/thresholdRatio/error/reload）。维护记录增加 `maintenanceRevision: 2`，同 runtime 不重复，但旧记录没有该 revision 时会补跑一次。
 
@@ -86,7 +86,7 @@
 - 边界来自会话日志的 `turn/start` 与 `turn/end`（一个 turn 包含其中全部 step、assistant、工具调用/结果、注入和 steering）；不按 user/assistant 消息对数。压缩检查点的 `user/message`（source `compact-checkpoint`）不算最近用户提交，也不算 turn 边界。
 - 覆盖路径：自动 step 压力、模型切换压力、provider 的 context-overflow 恢复、以及 `/compact` 的手动 `compactNow`。
 - 通过 Host 内存中包装 `BasicCompactionEngine.prototype` 的 `compactIfNeeded` / `compactPressure` / `compactNow` 实现；复用从 DSH 安装位置加载的同一份 `compactSurfaceRegion`、`selectCompactableRange`、`resolveCompactSpec` 等实现，不改 DSH 安装文件。HMR 卸载时按方法 token 恢复原型。
-- 与阈值解耦：判定“压缩后仍高于阈值”时读取引擎当前 `config`（来自 preset 的 `thresholdRatio`）用 `resolveCompactSpec` 计算；不硬编码 0.65，也不写阈值。阈值 bundle 停用后仍按默认 0.8 运行。
+- 与阈值解耦：判定“压缩后仍高于阈值”时读取引擎当前 `config`（来自 preset 的 `thresholdRatio`）用 `resolveCompactSpec` 计算；不硬编码 0.65，也不写阈值。阈值 bundle 停用后仍按默认 0.9 运行。
 - 依赖 `dsh-compaction-basic` 0.3.0-rc.4 的私有方法/编译导出结构；未来 DSH 改这些内部结构时该 bundle 会加载失败（不会静默假装启用），需要同步更新。
 
 #### 旧 profile 覆盖的迁移

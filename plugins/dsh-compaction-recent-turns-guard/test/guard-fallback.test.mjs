@@ -33,17 +33,17 @@ test('pressure compaction tries to keep 3 turns, then 2, and stops when below th
   const header = { config: { provider: 'test-provider', model: 'test-model', maxTokens: 0 } }
   const signal = new AbortController().signal
   const measure = () => ({ nodes: state.nodes.map(node => ({ ...node })), totalTokens: state.nodes.reduce((sum, node) => sum + node.tokens, 0), logRevision: 0 })
-  const session = { async readEvents() { return state.events }, requestHeader() { return header }, surface: { replaceGeneration: 0, get nodes() { return state.nodes.map(node => node.seq) } }, eventAt(seq) { return state.events.find(event => event.seq === seq) } }
+  const session = { async readEvents() { return state.events }, requestHeader() { return header }, surface: { replaceGeneration: 0, get nodes() { return state.nodes.map(node => node.seq) } }, eventAt(seq) { return state.events.find(event => event.seq === seq) }, deriveEventMessage(event) { return { role: event.type === 'assistant/message' ? 'assistant' : event.type === 'tool/result' ? 'tool' : 'user', content: [] } } }
   const agent = { session }
   const fake = Object.assign(Object.create(proto), {
-    config: { thresholdRatio: 0.64, headroomTokens: 0, retainRatio: 0.16, maxTokens: 0, summarizationProvider: '', summarizationModel: '', modelPolicies: [], compactionRetries: 0, maxOverflowRetries: 1, auto: true },
+    config: { thresholdRatio: 0.64, headroomTokens: 0, retainRatio: 0.16, maxTokens: 20000, summarizationProvider: '', summarizationModel: '', modelPolicies: [], maxOverflowRetries: 1, auto: true, summaryToolResultLimits: { thresholdChars: 2048, headChars: 1536, tailChars: 448 }, maxSummaryOmissions: 3, quoteBeforeSummary: true, includeFailedToolCalls: true, minSummaryTokens: 1, maxPressureFailures: 3, quoteRatio: 0.16, quoteTokens: 32768 }, pressureFailures: new Map(), routedBudgets() { return { quoteTokens: 0, quoteBeforeSummary: true, includeFailedToolCalls: true, maxSummaryOmissions: 3, toolResultLimits: { thresholdChars: 2048, headChars: 1536, tailChars: 448 } } },
     ctx: {
       tokenMeter: { measure },
       llm: { async resolveModelInfo() { return { context: { contextWindow: 300 }, defaultMaxTokens: 0 } } },
       get() { return undefined },
       logger: { info() {}, warn() {} },
     },
-    async compactRegion(start, end, owner, abortSignal) {
+    async compactRange(start, end, owner, options, abortSignal) {
       const startIdx = state.nodes.findIndex(node => node.seq === start)
       const endIdx = state.nodes.findIndex(node => node.seq === end)
       calls.push({ start, end, startIdx, endIdx })
@@ -87,16 +87,16 @@ test('context-overflow recovery also falls back from 3 to 2 turns when keeping 3
   const session = {
     async readEvents() { return state.events }, requestHeader() { return header },
     surface: { replaceGeneration: 0, get nodes() { return state.nodes.map(node => node.seq) } },
-    eventAt(seq) { return state.events.find(event => event.seq === seq) },
+    eventAt(seq) { return state.events.find(event => event.seq === seq) }, deriveEventMessage(event) { return { role: event.type === 'assistant/message' ? 'assistant' : event.type === 'tool/result' ? 'tool' : 'user', content: [] } },
   }
   const fake = Object.assign(Object.create(proto), {
-    config: { thresholdRatio: 0.64, headroomTokens: 0, retainRatio: 0.16, maxTokens: 0, summarizationProvider: '', summarizationModel: '', modelPolicies: [], compactionRetries: 0, maxOverflowRetries: 1, auto: true },
+    config: { thresholdRatio: 0.64, headroomTokens: 0, retainRatio: 0.16, maxTokens: 20000, summarizationProvider: '', summarizationModel: '', modelPolicies: [], maxOverflowRetries: 1, auto: true, summaryToolResultLimits: { thresholdChars: 2048, headChars: 1536, tailChars: 448 }, maxSummaryOmissions: 3, quoteBeforeSummary: true, includeFailedToolCalls: true, minSummaryTokens: 1, maxPressureFailures: 3, quoteRatio: 0.16, quoteTokens: 32768 }, pressureFailures: new Map(), routedBudgets() { return { quoteTokens: 0, quoteBeforeSummary: true, includeFailedToolCalls: true, maxSummaryOmissions: 3, toolResultLimits: { thresholdChars: 2048, headChars: 1536, tailChars: 448 } } },
     ctx: {
       tokenMeter: { measure },
       llm: { async resolveModelInfo() { return { context: { contextWindow: 300 }, defaultMaxTokens: 0 } } },
       get() { return undefined },
     },
-    async compactRegion(start, end) {
+    async compactRange(start, end, owner, options, abortSignal) {
       const startIdx = state.nodes.findIndex(node => node.seq === start)
       const endIdx = state.nodes.findIndex(node => node.seq === end)
       calls.push({ startIdx, endIdx })
@@ -125,17 +125,17 @@ test('when even keeping one turn is too large, pressure falls through to full co
   const header = { config: { provider: 'test-provider', model: 'test-model', maxTokens: 0 } }
   const signal = new AbortController().signal
   const measure = () => ({ nodes: state.nodes.map(node => ({ ...node })), totalTokens: state.nodes.reduce((sum, node) => sum + node.tokens, 0), logRevision: 0 })
-  const session = { async readEvents() { return state.events }, requestHeader() { return header }, surface: { replaceGeneration: 0, get nodes() { return state.nodes.map(node => node.seq) } }, eventAt(seq) { return state.events.find(event => event.seq === seq) } }
+  const session = { async readEvents() { return state.events }, requestHeader() { return header }, surface: { replaceGeneration: 0, get nodes() { return state.nodes.map(node => node.seq) } }, eventAt(seq) { return state.events.find(event => event.seq === seq) }, deriveEventMessage(event) { return { role: event.type === 'assistant/message' ? 'assistant' : event.type === 'tool/result' ? 'tool' : 'user', content: [] } } }
   const agent = { session }
   const fake = Object.assign(Object.create(proto), {
-    config: { thresholdRatio: 0.52, headroomTokens: 0, retainRatio: 0.16, maxTokens: 0, summarizationProvider: '', summarizationModel: '', modelPolicies: [], compactionRetries: 0, maxOverflowRetries: 1, auto: true },
+    config: { thresholdRatio: 0.52, headroomTokens: 0, retainRatio: 0.16, maxTokens: 20000, summarizationProvider: '', summarizationModel: '', modelPolicies: [], maxOverflowRetries: 1, auto: true, summaryToolResultLimits: { thresholdChars: 2048, headChars: 1536, tailChars: 448 }, maxSummaryOmissions: 3, quoteBeforeSummary: true, includeFailedToolCalls: true, minSummaryTokens: 1, maxPressureFailures: 3, quoteRatio: 0.16, quoteTokens: 32768 }, pressureFailures: new Map(), routedBudgets() { return { quoteTokens: 0, quoteBeforeSummary: true, includeFailedToolCalls: true, maxSummaryOmissions: 3, toolResultLimits: { thresholdChars: 2048, headChars: 1536, tailChars: 448 } } },
     ctx: {
       tokenMeter: { measure },
       llm: { async resolveModelInfo() { return { context: { contextWindow: 250 }, defaultMaxTokens: 0 } } },
       get() { return undefined },
       logger: { info() {}, warn() {} },
     },
-    async compactRegion(start, end, owner, abortSignal) {
+    async compactRange(start, end, owner, options, abortSignal) {
       const startIdx = state.nodes.findIndex(node => node.seq === start)
       const endIdx = state.nodes.findIndex(node => node.seq === end)
       calls.push({ start, end, startIdx, endIdx })
@@ -160,8 +160,8 @@ test('when even keeping one turn is too large, pressure falls through to full co
     assert.equal(calls[0].endIdx, 6)
     assert.equal(calls[1].endIdx, 4)
     assert.equal(calls[2].endIdx, 4)
-    assert.equal(calls[3].endIdx, 2, 'the final pass uses the built-in zero-retention (full) selector')
-    assert.equal(state.nodes.reduce((sum, node) => sum + node.tokens, 0), 125)
+    assert.equal(calls[3].endIdx, 4, 'the final pass uses the built-in zero-retention (full) selector')
+    assert.equal(state.nodes.reduce((sum, node) => sum + node.tokens, 0), 105)
   } finally {
     for (const dispose of cleanups.splice(0).reverse()) dispose()
   }

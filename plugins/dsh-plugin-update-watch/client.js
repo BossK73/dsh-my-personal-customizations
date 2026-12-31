@@ -84,6 +84,8 @@ window.__ModuleLoader__.load({
       syntaxPrecheckDisabled: '未启用 Windows PowerShell 5.1 语法预检',
       recentTurnsGuardEnabled: '已启用最近轮次上下文保护',
       recentTurnsGuardDisabled: '未启用最近轮次上下文保护',
+      zwordControlEnabled: '已启用 zword',
+      zwordControlDisabled: '未启用 zword',
       runtimeSelfCheckFailed: '运行时自检失败，按不兼容处理：{feature}（{detail}）',
       featureSyntaxPrecheck: 'Windows PowerShell 5.1 语法预检',
       featureRecentTurnsGuard: '最近轮次上下文保护',
@@ -161,6 +163,8 @@ window.__ModuleLoader__.load({
       syntaxPrecheckDisabled: 'Windows PowerShell 5.1 syntax precheck is not enabled',
       recentTurnsGuardEnabled: 'Recent-turn context protection is enabled',
       recentTurnsGuardDisabled: 'Recent-turn context protection is not enabled',
+      zwordControlEnabled: 'zword is enabled',
+      zwordControlDisabled: 'zword is not enabled',
       runtimeSelfCheckFailed: 'Runtime self-check failed (treated as incompatible): {feature} ({detail})',
       featureSyntaxPrecheck: 'Windows PowerShell 5.1 syntax precheck',
       featureRecentTurnsGuard: 'Recent-turn context protection',
@@ -498,6 +502,7 @@ window.__ModuleLoader__.load({
       }
       maintenanceLines.push(check.syntaxPrecheckEnabled === true ? t('syntaxPrecheckEnabled') : t('syntaxPrecheckDisabled'))
       maintenanceLines.push(check.recentTurnsGuardEnabled === true ? t('recentTurnsGuardEnabled') : t('recentTurnsGuardDisabled'))
+      maintenanceLines.push(check.zwordControlEnabled === true ? t('zwordControlEnabled') : t('zwordControlDisabled'))
       if (maintenance) {
         const selfCheckIssues = Array.isArray(check.runtimeSelfCheck?.issues) ? check.runtimeSelfCheck.issues : []
         for (const issue of selfCheckIssues) {

@@ -38,6 +38,7 @@ const REVIEW_WRAP_BUNDLE = '@local/dsh-review-wrap-default'
 /** The independent syntax-precheck bundle shown at the end of the compatibility notice. */
 const SYNTAX_PRECHECK_BUNDLE = '@local/dsh-windows-powershell-5.1-syntax-precheck'
 const RECENT_TURNS_GUARD_BUNDLE = '@local/dsh-compaction-recent-turns-guard'
+const ZWORD_CONTROL_BUNDLE = '@local/dsh-zword-control'
 const PTC_THRESHOLD_BUNDLE = '@local/dsh-ptc-compaction-threshold'
 const MAINTENANCE_REVISION = 2
 const REVIEW_CLIENT_PACKAGE = '@deepseek-ai/dsh-client-ui-deliverables'
@@ -144,20 +145,27 @@ function evaluateReviewWrap(bundles, profileContext) {
   }
 }
 
-/** Whether the independent syntax-precheck bundle is enabled and has live rows. */
-function evaluateSyntaxPrecheck(bundles) {
+/** Whether a bundle is enabled and has live rows. */
+function bundleEnabledAndLive(bundles, bundleName) {
   if (!Array.isArray(bundles)) return false
-  const bundle = bundles.find(item => item && item.name === SYNTAX_PRECHECK_BUNDLE)
+  const bundle = bundles.find(item => item && item.name === bundleName)
   if (!bundle || bundle.enabled !== true) return false
   return Array.isArray(bundle.rows) && bundle.rows.some(row => row && row.entryId !== undefined)
 }
 
+/** Whether the independent syntax-precheck bundle is enabled and has live rows. */
+function evaluateSyntaxPrecheck(bundles) {
+  return bundleEnabledAndLive(bundles, SYNTAX_PRECHECK_BUNDLE)
+}
+
 /** Whether the independent recent-turn compaction guard bundle is enabled and has live rows. */
 function evaluateRecentTurnsGuard(bundles) {
-  if (!Array.isArray(bundles)) return false
-  const bundle = bundles.find(item => item && item.name === RECENT_TURNS_GUARD_BUNDLE)
-  if (!bundle || bundle.enabled !== true) return false
-  return Array.isArray(bundle.rows) && bundle.rows.some(row => row && row.entryId !== undefined)
+  return bundleEnabledAndLive(bundles, RECENT_TURNS_GUARD_BUNDLE)
+}
+
+/** Whether the independent on-demand zword control bundle is enabled and has live rows. */
+function evaluateZwordControl(bundles) {
+  return bundleEnabledAndLive(bundles, ZWORD_CONTROL_BUNDLE)
 }
 
 
@@ -417,7 +425,7 @@ export async function apply(ctx) {
     }
   }
 
-  const DEFAULT_PTC_THRESHOLD_RATIO = 0.8
+  const DEFAULT_PTC_THRESHOLD_RATIO = 0.9
   const DEFAULT_PWSH_MAX_OUTPUT_BYTES = 64000
 
   function findCompactionBasic(node, depth = 0) {
@@ -554,6 +562,7 @@ export async function apply(ctx) {
       const check = {
         syntaxPrecheckEnabled: evaluateSyntaxPrecheck(bundles),
         recentTurnsGuardEnabled: evaluateRecentTurnsGuard(bundles),
+        zwordControlEnabled: evaluateZwordControl(bundles),
         runtimeSelfCheck,
         settings,
         id, trigger, runtimeVersion,

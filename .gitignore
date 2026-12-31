@@ -5,3 +5,7 @@ node_modules/
 .smoke-*
 .DS_Store
 Thumbs.db
+
+# Local-only zword MCP install record (contains machine-specific paths and
+# profile/credential locations; never publish to GitHub).
+/docs/zword-mcp-install.md
